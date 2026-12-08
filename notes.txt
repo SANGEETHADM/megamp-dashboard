@@ -1,0 +1,11 @@
+What I would add with more time:
+- Connect the dashboard to a backend so updates are saved
+- Staff login with role-based access
+- A form to raise a new claim
+- Claim history showing who changed the status and when
+- Filters for city and date, and sorting in the table
+- Export claims to Excel/CSV
+
+AI tools used:
+- Claude (by Anthropic): used for step-by-step guidance, the HTML, CSS and
+  JavaScript code, the draft of the backend proposal and these notes.

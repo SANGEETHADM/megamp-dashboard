@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Warranty Claims</title>
+<style>
+  body { font-family: "Segoe UI", Arial, sans-serif; max-width: 1200px;
+         margin: 0 auto; padding: 24px; background: #f4f6f8; color: #1f2937; }
+  #cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+           gap: 12px; margin-bottom: 20px; }
+  .card { background: white; padding: 16px 20px; border-radius: 8px;
+          border-top: 4px solid #2563eb; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .card b { font-size: 28px; }
+  input, select { padding: 9px; margin: 0 8px 12px 0;
+                  border: 1px solid #cbd5e1; border-radius: 6px; }
+  input { width: 260px; }
+  .table-box { overflow-x: auto; background: white; border-radius: 8px;
+               box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+  th { background: #1f2937; color: white; }
+  th, td { padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: left; }
+  tbody tr:hover { background: #f1f5f9; }
+  button { padding: 6px 10px; border: 0; border-radius: 6px; color: white; cursor: pointer; }
+  button[data-to="Inspection"] { background: #d97706; }
+  button[data-to="Approved"] { background: #15803d; }
+  button[data-to="Rejected"] { background: #b91c1c; }
+  .badge { padding: 4px 10px; border-radius: 12px; font-size: 13px; }
+  .New { background: #dbeafe; color: #1e40af; }
+  .Inspection { background: #fef3c7; color: #92400e; }
+  .Approved { background: #dcfce7; color: #166534; }
+  .Rejected { background: #fee2e2; color: #991b1b; }
+</style>
+</head>
+<body>
+  <h1>Battery Warranty Claims</h1>
+
+  <div id="cards"></div>
+
+  <input id="search" placeholder="Search claim no. or serial">
+  <select id="statusFilter">
+    <option>All</option>
+    <option>New</option>
+    <option>Inspection</option>
+    <option>Approved</option>
+    <option>Rejected</option>
+  </select>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Claim</th><th>Serial</th><th>Model</th><th>City</th>
+        <th>Date</th><th>Status</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p>
+  <a href="proposal.pdf" target="_blank">Backend proposal</a> |
+  <a href="notes.txt" target="_blank">Notes</a>
+</p>
+
+  <script>
+  // 15 made-up claims
+  const claims = [
+    { claimNo: "WC-1001", serial: "MB12-240518-0042", model: "MB-12V-100Ah", city: "Mysuru", date: "2026-11-28", status: "Inspection" },
+    { claimNo: "WC-1002", serial: "MB12-240602-0117", model: "MB-12V-150Ah", city: "Bengaluru", date: "2026-12-05", status: "New" },
+    { claimNo: "WC-1003", serial: "MB12-240311-0008", model: "MB-12V-100Ah", city: "Hubballi", date: "2026-10-14", status: "Approved" },
+    { claimNo: "WC-1004", serial: "MB12-240127-0093", model: "MB-12V-200Ah", city: "Mangaluru", date: "2026-10-22", status: "Rejected" },
+    { claimNo: "WC-1005", serial: "MB12-240709-0251", model: "MB-12V-100Ah", city: "Belagavi", date: "2026-12-06", status: "New" },
+    { claimNo: "WC-1006", serial: "MB12-240415-0064", model: "MB-12V-150Ah", city: "Mysuru", date: "2026-11-19", status: "Inspection" },
+    { claimNo: "WC-1007", serial: "MB12-240228-0130", model: "MB-12V-100Ah", city: "Tumakuru", date: "2026-11-02", status: "Approved" },
+    { claimNo: "WC-1008", serial: "MB12-240820-0017", model: "MB-12V-200Ah", city: "Bengaluru", date: "2026-12-03", status: "New" },
+    { claimNo: "WC-1009", serial: "MB12-240530-0188", model: "MB-12V-100Ah", city: "Davanagere", date: "2026-11-24", status: "Inspection" },
+    { claimNo: "WC-1010", serial: "MB12-240105-0072", model: "MB-12V-150Ah", city: "Shivamogga", date: "2026-10-30", status: "Approved" },
+    { claimNo: "WC-1011", serial: "MB12-240616-0045", model: "MB-12V-100Ah", city: "Ballari", date: "2026-11-08", status: "Rejected" },
+    { claimNo: "WC-1012", serial: "MB12-240911-0203", model: "MB-12V-150Ah", city: "Mysuru", date: "2026-12-07", status: "New" },
+    { claimNo: "WC-1013", serial: "MB12-240403-0156", model: "MB-12V-200Ah", city: "Udupi", date: "2026-11-26", status: "Inspection" },
+    { claimNo: "WC-1014", serial: "MB12-240222-0034", model: "MB-12V-100Ah", city: "Hassan", date: "2026-11-11", status: "Approved" },
+    { claimNo: "WC-1015", serial: "MB12-240805-0099", model: "MB-12V-150Ah", city: "Kalaburagi", date: "2026-12-08", status: "New" }
+  ];
+
+  // which stages each status can move to
+  const NEXT = {
+    New: ["Inspection"],
+    Inspection: ["Approved", "Rejected"],
+    Approved: [],
+    Rejected: []
+  };
+
+  const $ = id => document.getElementById(id);
+
+  // draws the cards and table
+  function render() {
+    const counts = Object.keys(NEXT).map(s =>
+      [s, claims.filter(c => c.status === s).length]);
+    $("cards").innerHTML = [["Total", claims.length], ...counts]
+      .map(([label, n]) => `<div class="card">${label}<br><b>${n}</b></div>`)
+      .join("");
+
+    const q = $("search").value.trim().toLowerCase();
+    const status = $("statusFilter").value;
+    const list = claims.filter(c =>
+      (status === "All" || c.status === status) &&
+      (c.claimNo.toLowerCase().includes(q) || c.serial.toLowerCase().includes(q)));
+
+    $("rows").innerHTML = list.map(c => `
+      <tr>
+        <td>${c.claimNo}</td><td>${c.serial}</td><td>${c.model}</td>
+        <td>${c.city}</td><td>${c.date}</td><td><span class="badge ${c.status}">${c.status}</span></td>
+        <td>${NEXT[c.status].map(to =>
+          `<button data-id="${c.claimNo}" data-to="${to}">Move to ${to}</button>`
+        ).join(" ")}</td>
+      </tr>`).join("") || `<tr><td colspan="7">No claims found</td></tr>`;
+  }
+
+  $("search").addEventListener("input", render);
+  $("statusFilter").addEventListener("change", render);
+
+  // button clicks
+  $("rows").addEventListener("click", e => {
+    const { id, to } = e.target.dataset;
+    if (!id) return;
+    if (to !== "Inspection" && !confirm(`Mark ${id} as ${to}?`)) return;
+    claims.find(c => c.claimNo === id).status = to;
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>
